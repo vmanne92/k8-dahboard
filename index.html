@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Kubernetes Dashboard</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+<body>
+
+    <nav class="navbar navbar-dark px-4 shadow bg-darkblue">
+        <span class="navbar-brand mb-0 h1"><i class="bi bi-grid-fill me-2"></i> K8s Dashboard</span>
+        
+        <div class="d-flex align-items-center">
+            
+            <div class="me-3">
+                <label class="text-white small me-2">Cluster:</label>
+                <select id="clusterSelect" class="form-select form-select-sm shadow-sm d-inline-block w-auto">
+                    <option value="">Choose Cluster...</option>
+                    {% for c in clusters %}
+                    <option value="{{ loop.index0 }}">{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="me-3">
+                <label class="text-white small me-2">Namespace:</label>
+                <select id="namespaceSelect" class="form-select form-select-sm shadow-sm d-inline-block w-auto">
+                    <option value="">Choose Namespace...</option>
+                </select>
+            </div>
+            
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+
+        <ul class="nav nav-tabs modern-tabs mb-0" id="mainTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="logs-tab" data-bs-toggle="tab" data-bs-target="#logsTab" type="button" role="tab" aria-controls="logsTab" aria-selected="true">
+                    <i class="bi bi-terminal"></i> Combined Logs
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="pods-tab" data-bs-toggle="tab" data-bs-target="#podsTab" type="button" role="tab" aria-controls="podsTab" aria-selected="false">
+                    <i class="bi bi-hdd-rack"></i> All Pods
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="unhealthy-tab" data-bs-toggle="tab" data-bs-target="#unhealthyTab" type="button" role="tab" aria-controls="unhealthyTab" aria-selected="false">
+                    <i class="bi bi-heart-pulse"></i> Unhealthy Pods
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="images-tab" data-bs-toggle="tab" data-bs-target="#imagesTab" type="button" role="tab" aria-controls="imagesTab" aria-selected="false">
+                    <i class="bi bi-layers"></i> Image IDs
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="scaling-tab" data-bs-toggle="tab" data-bs-target="#scalingTab" type="button" role="tab" aria-controls="scalingTab" aria-selected="false">
+                    <i class="bi bi-graph-up"></i> Scaling Deployments
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="infra-tab" data-bs-toggle="tab" data-bs-target="#infraTab" type="button" role="tab" aria-controls="infraTab" aria-selected="false">
+                    <i class="bi bi-diagram-3"></i> Infra Services
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="restart-tab" data-bs-toggle="tab" data-bs-target="#restartTab" type="button" role="tab" aria-controls="restartTab" aria-selected="false">
+                    <i class="bi bi-box-seam"></i> Restart Pods
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="cm-secrets-tab" data-bs-toggle="tab" data-bs-target="#cmSecretsTab" type="button" role="tab" aria-controls="cmSecretsTab" aria-selected="false">
+                    <i class="bi bi-gear"></i> CM and Secrets
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="history-tab" data-bs-toggle="tab" data-bs-target="#historyTab" type="button" role="tab" aria-controls="historyTab" aria-selected="false">
+                    <i class="bi bi-clock-history"></i> History
+                </button>
+            </li>
+        </ul>
+        
+        <div class="tab-content" id="mainTabContent">
+            
+            <div class="tab-pane fade show active" id="logsTab" role="tabpanel" aria-labelledby="logs-tab">
+                <h5 class="mb-3 text-muted">Combined Application Logs</h5>
+
+                <div class="d-flex align-items-center mb-3">
+                    <label class="me-2 small fw-bold text-muted">Deployment:</label>
+                    <div class="dropdown me-3" style="width: 300px;">
+                        <input class="form-control dropdown-toggle" type="text" id="appSearchInput" 
+                               data-bs-toggle="dropdown" aria-expanded="false" 
+                               placeholder="Search or Select Deployment...">
+                        
+                        <div class="dropdown-menu p-0" aria-labelledby="appSearchInput" style="max-height: 250px; overflow-y: auto; width: 100%;">
+                            <div id="appFilterList" class="list-group list-group-flush">
+                                <div class="list-group-item text-muted small">Select a Namespace to load deployments.</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="me-3">
+                        <label class="me-2 small fw-bold text-muted">Duration:</label>
+                        <select id="logDurationSelect" class="form-select form-select-sm d-inline-block w-auto">
+                            <option value="5m">Last 5 Minutes</option>
+                            <option value="1h">Last 1 Hour</option>
+                            <option value="All">All Logs (May be slow)</option>
+                        </select>
+                    </div>
+                    
+                    <button class="btn btn-primary btn-sm" id="fetchLogsBtn" disabled>
+                        <i class="bi bi-download"></i> Fetch Logs
+                    </button>
+                    <div id="logsLoader" class="loader hidden ms-3"></div>
+                </div>
+                
+                <div class="terminal-window" id="logsOutput">Select Cluster, Namespace, and Deployment to fetch logs.</div>
+            </div>
+            
+            <div class="tab-pane fade" id="podsTab" role="tabpanel" aria-labelledby="pods-tab">
+                <h5 class="mb-3 text-muted">All Pods in Selected Namespace</h5>
+                <input class="search-input-box" type="text" id="podSearchInput" placeholder="<i class='bi bi-search'></i> Search Pods by Name, Status, or Node...">
+                <div id="podsLoader" class="loader hidden"></div>
+                <table class="table table-sm table-hover modern-table" id="podsTable"></table>
+            </div>
+
+            <div class="tab-pane fade" id="unhealthyTab" role="tabpanel" aria-labelledby="unhealthy-tab">
+                <h5 class="mb-3 text-muted">Unhealthy or Pending Pods</h5>
+                <input class="search-input-box" type="text" id="unhealthySearchInput" placeholder="<i class='bi bi-search'></i> Search Unhealthy Pods...">
+                <div id="unhealthyLoader" class="loader hidden"></div>
+                <table class="table table-sm table-hover modern-table" id="unhealthyTable"></table>
+            </div>
+
+            <div class="tab-pane fade" id="imagesTab" role="tabpanel" aria-labelledby="images-tab">
+                <h5 class="mb-3 text-muted">Container Image IDs</h5>
+                <div class="d-flex align-items-center mb-3">
+                    <label class="me-2 small fw-bold text-muted">Filter by Container:</label>
+                    <select id="containerSelect" class="form-select form-select-sm d-inline-block w-auto" style="min-width: 200px;">
+                        <option value="ALL">--- All Containers ---</option>
+                    </select>
+                    <input class="search-input-box ms-4" type="text" id="imageSearchInput" placeholder="<i class='bi bi-search'></i> Search Images or Pods...">
+                </div>
+                <div id="imagesLoader" class="loader hidden"></div>
+                <table class="table table-sm table-hover modern-table" id="imagesTable">
+                    <thead>
+                        <tr>
+                            <th>Pod Name</th>
+                            <th>Container Name</th>
+                            <th>Image</th>
+                            <th>Image ID (SHA)</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div class="tab-pane fade" id="scalingTab" role="tabpanel" aria-labelledby="scaling-tab">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0 text-muted">Scaling Deployments (Updates HPA minReplicas for scale-down)</h5>
+                    <button class="btn btn-outline-secondary btn-sm" id="refreshScalingBtn" title="Refresh Deployment List">
+                        <i class="bi bi-arrow-repeat"></i> Refresh Data
+                    </button>
+                </div>
+                <input class="search-input-box" type="text" id="scalingSearchInput" placeholder="<i class='bi bi-search'></i> Search Deployments by Name or Replicas...">
+                <div id="scalingMessage" class="mt-3 small"></div>
+                <div id="scalingLoader" class="loader hidden"></div>
+                <table class="table table-sm table-hover modern-table" id="scalingTable">
+                    <thead>
+                        <tr>
+                            <th>Deployment Name</th>
+                            <th>App Label</th>
+                            <th>Desired Replicas / HPA Min</th>
+                            <th>Ready Pods</th>
+                            <th>New Replicas</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="tab-pane fade" id="infraTab" role="tabpanel" aria-labelledby="infra-tab">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0 text-muted">Infrastructure Health Check (Kafka/Postgres)</h5>
+                    <div class="form-check form-switch me-3">
+                        <input class="form-check-input" type="checkbox" id="infraAutoRefreshCheck" checked>
+                        <label class="form-check-label small" for="infraAutoRefreshCheck">Auto-refresh (10s)</label>
+                    </div>
+                    <button class="btn btn-outline-secondary btn-sm" id="refreshInfraBtn" title="Manually Refresh">
+                        <i class="bi bi-arrow-repeat"></i> Refresh Data
+                    </button>
+                </div>
+                <div id="infraLoader" class="loader hidden"></div>
+                <table class="table table-sm table-hover modern-table" id="infraTable">
+                    <thead>
+                        <tr>
+                            <th>Component</th>
+                            <th>Host</th>
+                            <th>Health Status</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div class="tab-pane fade" id="restartTab" role="tabpanel" aria-labelledby="restart-tab">
+                <h5 class="mb-3 text-muted">Restart Pods by Deleting Them</h5>
+                <input class="search-input-box" type="text" id="restartSearchInput" placeholder="<i class='bi bi-search'></i> Search Pods by Name...">
+                <div id="restartMessage" class="mt-3 small"></div>
+                <div id="restartLoader" class="loader hidden"></div>
+                <table class="table table-sm table-hover modern-table" id="restartPodsTable"></table>
+            </div>
+
+            <div class="tab-pane fade" id="cmSecretsTab" role="tabpanel" aria-labelledby="cm-secrets-tab">
+                <h5 class="mb-3 text-muted">ConfigMap/Secret Service Dependency Mapping & Editing</h5>
+                <p class="text-muted small">Select a resource type and search for the resource name (ConfigMap or Secret) to see which Deployments consume it.</p>
+
+                <div class="d-flex align-items-center mb-3">
+                    <label class="me-2 small fw-bold text-muted">Resource Type:</label>
+                    <select id="resourceTypeSelect" class="form-select form-select-sm d-inline-block w-auto me-3">
+                        <option value="cm">ConfigMaps (CM)</option>
+                        <option value="secret">Secrets</option>
+                    </select>
+
+                    <div class="dropdown me-3" style="width: 300px;">
+                        <input class="form-control dropdown-toggle" type="text" id="resourceSearchInput" 
+                               data-bs-toggle="dropdown" aria-expanded="false" 
+                               placeholder="Search or Select Resource Name...">
+                        
+                        <div class="dropdown-menu p-0" aria-labelledby="resourceSearchInput" style="max-height: 250px; overflow-y: auto; width: 100%;">
+                            <div id="resourceFilterList" class="list-group list-group-flush">
+                                <div class="list-group-item text-muted small">Start typing or focus to search.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary btn-sm" id="fetchMappingBtn" disabled>
+                        <i class="bi bi-search"></i> Fetch Mappings
+                    </button>
+                    
+                    <button class="btn btn-outline-warning btn-sm ms-3" id="viewEditResourceBtn" disabled>
+                        <i class="bi bi-pencil-square"></i> View/Edit Content
+                    </button>
+                    
+                    <div id="mappingLoader" class="loader hidden ms-3"></div>
+                </div>
+
+                <table class="table table-sm table-bordered modern-table" id="mappingTable">
+                    <thead>
+                        <tr>
+                            <th>Resource Name</th>
+                            <th>Resource Type</th>
+                            <th>Consuming Deployment(s)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="mappingTableBody">
+                        <tr><td colspan="3" class="text-center text-muted">Select a cluster, namespace, and resource to view data.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="tab-pane fade" id="historyTab" role="tabpanel" aria-labelledby="history-tab">
+                <h5 class="mb-3 text-muted">Operation History (Restart, Scale, Update)</h5>
+                <div id="historyLoader" class="loader hidden"></div>
+                <table class="table table-sm table-hover modern-table" id="historyTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 180px;">Timestamp</th>
+                            <th style="width: 120px;">Action</th>
+                            <th style="width: 250px;">Resource</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody">
+                        <tr><td colspan="4" class="text-center text-muted">Select Cluster and Namespace to view history.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            
+        </div>
+    </div>
+
+    <div class="modal fade" id="resourceEditorModal" tabindex="-1" aria-labelledby="resourceEditorModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="resourceEditorModalLabel">Edit Resource: <span id="modalResourceName"></span> (<span id="modalResourceType"></span>)</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="modalMessage" class="alert alert-info p-2 mb-3 d-none"></div>
+                    <form id="resourceDataForm">
+                        <div id="resourceDataContainer">
+                            <div class="text-center text-muted">Loading content...</div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" id="saveResourceBtn"><i class="bi bi-save"></i> Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+
+</body>
+</html>

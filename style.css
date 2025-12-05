@@ -1,0 +1,183 @@
+/* --- Global Styles --- */
+body {
+    background-color: #f4f7f9;
+    font-family: 'Inter', sans-serif;
+}
+
+/* Custom Color for Navbar */
+.bg-darkblue {
+    background-color: #1f364d !important; /* Deep blue/grey for professional look */
+}
+
+/* Accent Color */
+.text-accent {
+    color: #007bff; /* Standard Blue */
+}
+
+/* General Card/Box Styling */
+.tab-content {
+    background-color: #ffffff;
+    padding: 20px;
+    border-radius: 0 0 12px 12px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); /* Subtle shadow for depth */
+    border: 1px solid #e0e0e0;
+    border-top: none;
+    margin-bottom: 20px;
+}
+
+/* Form Controls (Select and Input) */
+.form-select, .form-control {
+    border-radius: 8px;
+    border-color: #ddd;
+    transition: all 0.2s;
+}
+
+.form-select:focus, .form-control:focus {
+    box-shadow: 0 0 0 0.25rem rgba(31, 54, 77, 0.25); /* Focus effect matching navbar color */
+    border-color: #1f364d;
+}
+
+/* --- Tab Styles --- */
+.modern-tabs {
+    border-bottom: 2px solid #e0e0e0;
+    margin-bottom: 0px; /* Tabs should touch the content box below */
+}
+
+.modern-tabs .nav-link {
+    color: #6c757d;
+    font-weight: 500;
+    border: 1px solid transparent;
+    border-bottom: none;
+    margin-right: 2px;
+    padding: 10px 20px;
+    transition: all 0.2s;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+}
+
+.modern-tabs .nav-link:not(.active):hover {
+    color: #1f364d;
+    background-color: #f8f8f8;
+    border-radius: 6px 6px 0 0;
+}
+
+.modern-tabs .nav-link.active {
+    color: #1f364d;
+    background-color: #fff;
+    border: 1px solid #e0e0e0;
+    border-bottom: 1px solid #fff; /* Hide the bottom border of the tab container */
+    font-weight: bold;
+}
+
+/* --- Table Styles --- */
+.modern-table {
+    width: 100%;
+    margin-top: 10px;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.modern-table thead th {
+    background-color: #e9ecef;
+    color: #495057;
+    border-bottom: 2px solid #dee2e6;
+    padding: 12px 15px;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+}
+
+.modern-table tbody tr {
+    transition: background-color 0.2s;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.modern-table tbody tr:hover {
+    background-color: #e6eff5; /* Light blue/grey hover */
+    cursor: default; 
+}
+
+/* Special style for unhealthy/error rows */
+.modern-table .table-danger,
+.modern-table tbody tr.table-danger:hover {
+    background-color: #f9eaea; /* Very light red */
+}
+.modern-table tbody tr.table-danger:hover {
+    background-color: #f5d4d4; /* Slightly darker hover for danger */
+}
+
+.modern-table td {
+    padding: 12px 15px;
+    vertical-align: middle;
+}
+
+/* --- Utility/Component Styles --- */
+.action-button-group .btn-sm {
+    transition: background-color 0.2s, color 0.2s;
+}
+
+/* Button hover enhancement */
+.btn-warning:hover {
+    color: #fff;
+}
+
+/* --- Loader and Terminal Styles --- */
+.loader {
+    border: 4px solid #f3f3f3;
+    border-top: 4px solid #1f364d; 
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    animation: spin 1s linear infinite;
+    margin: 20px auto;
+}
+
+.hidden {
+    display: none;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.terminal-window {
+    background-color: #1e1e1e;
+    color: #00ff00; /* Bright green text */
+    padding: 15px;
+    border-radius: 6px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 0.8rem;
+    height: 400px; /* Fixed height for log area */
+    overflow-y: scroll;
+    white-space: pre-wrap; /* Wrap long lines */
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+/* Dropdown list for the searchable deployment selector */
+/* Ensures the dropdown list items look like proper dropdown items */
+.app-filter-item:hover {
+    cursor: pointer;
+    background-color: #f8f9fa;
+    color: #1f364d;
+}
+
+.dropdown-menu {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+/* New style for the search input box (Search Capability Enhancement) */
+.search-input-box {
+    margin-bottom: 15px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid #ced4da;
+    width: 100%;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.search-input-box:focus {
+    border-color: #1f364d;
+    box-shadow: 0 0 0 0.25rem rgba(31, 54, 77, 0.25);
+    outline: none;
+}
